@@ -1,0 +1,146 @@
+@page "/officer/reports"
+@inject ILaporanService LaporanService
+@inject IWorkflowService WorkflowService
+@inject IUIUtilityService UIUtilityService
+@inject IComponentStateService ComponentStateService
+@inject NavigationManager Navigation
+
+<PageTitle>Daftar Laporan - Bareskrim RI</PageTitle>
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h4>Daftar Laporan</h4>
+                    <a href="/officer/create" class="btn btn-primary">
+                        <span class="oi oi-plus"></span> Buat Laporan Baru
+                    </a>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <label for="statusFilter">Filter Status:</label>
+                            <InputSelect id="statusFilter" class="form-control" @bind-Value="selectedStatus" @bind-Value:after="FilterReports">
+                                <option value="">Semua Status</option>
+                                <option value="@StatusLaporan.Draft">Draft</option>
+                                <option value="@StatusLaporan.Dikirim">Dikirim</option>
+                                <option value="@StatusLaporan.DalamProses">Dalam Proses</option>
+                                <option value="@StatusLaporan.Selesai">Selesai</option>
+                                <option value="@StatusLaporan.Ditutup">Ditutup</option>
+                            </InputSelect>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="searchTerm">Cari:</label>
+                            <input id="searchTerm" type="text" class="form-control" @bind="searchTerm" @bind:event="oninput" @bind:after="FilterReports" placeholder="Cari judul atau deskripsi..." />
+                        </div>
+                    </div>
+
+                    @if (filteredReports == null)
+                    {
+                        <div class="text-center">
+                            <div class="spinner-border" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                        </div>
+                    }
+                    else if (!filteredReports.Any())
+                    {
+                        <div class="alert alert-info">
+                            Tidak ada laporan yang ditemukan.
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Judul</th>
+                                        <th>Status</th>
+                                        <th>Dibuat Oleh</th>
+                                        <th>Tanggal Dibuat</th>
+                                        <th>Kasus</th>
+                                        <th>Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var laporan in filteredReports)
+                                    {
+                                        <tr>
+                                            <td>@laporan.Id</td>
+                                            <td>@laporan.Judul</td>
+                                            <td>
+                                                <span class="badge @UIUtilityService.GetLaporanStatusBadgeClass(laporan.Status)">
+                                                    @laporan.Status
+                                                </span>
+                                            </td>
+                                            <td>@laporan.DibuatOleh</td>
+                                            <td>@UIUtilityService.FormatDateTime(laporan.TanggalDibuat)</td>
+                                            <td>
+                                                @if (laporan.Kasus != null)
+                                                {
+                                                    <span class="badge bg-info">@laporan.Kasus.NomorKasus</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted">Belum ada kasus</span>
+                                                }
+                                            </td>
+                                            <td>
+                                                <button class="btn btn-sm btn-outline-primary" @onclick="() => ViewReport(laporan.Id)">
+                                                    <span class="oi oi-eye"></span>
+                                                </button>
+                                                @if (laporan.Status == StatusLaporan.Draft)
+                                                {
+                                                    <button class="btn btn-sm btn-outline-success" @onclick="() => SendReport(laporan.Id)">
+                                                        <span class="oi oi-arrow-right"></span>
+                                                    </button>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private List<Laporan>? filteredReports;
+    private StatusLaporan? selectedStatus;
+    private string searchTerm = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadReports();
+    }
+
+    private async Task LoadReports()
+    {
+        filteredReports = await LaporanService.GetFilteredLaporanAsync(selectedStatus, searchTerm);
+    }
+
+    private async Task FilterReports()
+    {
+        await LoadReports();
+    }
+
+    private async Task SendReport(int laporanId)
+    {
+        await ComponentStateService.RefreshDataAfterAction(
+            () => WorkflowService.SendLaporanAsync(laporanId),
+            LoadReports
+        );
+    }
+
+    private void ViewReport(int laporanId)
+    {
+        Navigation.NavigateTo($"/officer/report/{laporanId}");
+    }
+}

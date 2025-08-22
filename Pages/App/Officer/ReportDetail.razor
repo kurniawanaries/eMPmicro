@@ -1,0 +1,78 @@
+@page "/officer/report/{id:int}"
+@using BareskrimApp.Models
+@inject ILaporanService LaporanService
+@inject IUIUtilityService UIUtilityService
+@inject NavigationManager Navigation
+
+<PageTitle>Detail Laporan - Bareskrim RI</PageTitle>
+
+<div class="container mt-4">
+	<div class="row">
+		<div class="col-12">
+			<div class="card">
+				<div class="card-header d-flex justify-content-between align-items-center">
+					<h4>Detail Laporan</h4>
+					<a href="/officer/reports" class="btn btn-outline-secondary">Kembali</a>
+				</div>
+				<div class="card-body">
+					@if (isLoading)
+					{
+						<div class="text-center">
+							<div class="spinner-border" role="status">
+								<span class="visually-hidden">Loading...</span>
+							</div>
+						</div>
+					}
+					else if (laporan == null)
+					{
+						<div class="alert alert-warning">Laporan tidak ditemukan.</div>
+					}
+					else
+					{
+						<div class="mb-3">
+							<h5 class="mb-1">@laporan.Judul</h5>
+							<span class="badge @UIUtilityService.GetLaporanStatusBadgeClass(laporan.Status)">@laporan.Status</span>
+						</div>
+						<p class="text-muted mb-2">Dibuat oleh: <strong>@laporan.DibuatOleh</strong></p>
+						<p class="text-muted">Tanggal dibuat: @UIUtilityService.FormatDateTime(laporan.TanggalDibuat)</p>
+
+						<hr />
+						<h6>Deskripsi</h6>
+						<p>@laporan.Deskripsi</p>
+
+						@if (laporan.Kasus != null)
+						{
+							<hr />
+							<h6>Kasus Terkait</h6>
+							<p class="mb-1">Nomor Kasus: <span class="badge bg-info">@laporan.Kasus.NomorKasus</span></p>
+							<p class="mb-1">Status Kasus: <span class="badge @UIUtilityService.GetKasusStatusBadgeClass(laporan.Kasus.Status)">@laporan.Kasus.Status</span></p>
+							<p class="mb-1">Penyidik: @laporan.Kasus.Penyidik</p>
+							<p class="mb-1">Tanggal Dibuat: @UIUtilityService.FormatDateTime(laporan.Kasus.TanggalDibuat)</p>
+							@if (laporan.Kasus.TanggalSelesai != null)
+							{
+								<p class="mb-1">Tanggal Selesai: @UIUtilityService.FormatDateTime(laporan.Kasus.TanggalSelesai.Value)</p>
+							}
+						}
+					}
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
+
+@code {
+	[Parameter]
+	public int id { get; set; }
+
+	private Laporan? laporan;
+	private bool isLoading = true;
+
+	protected override async Task OnParametersSetAsync()
+	{
+		isLoading = true;
+		laporan = await LaporanService.GetLaporanByIdAsync(id);
+		isLoading = false;
+	}
+}
+
+

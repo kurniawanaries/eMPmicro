@@ -1,0 +1,204 @@
+@page "/investigator/upload"
+@inject IKasusService KasusService
+@inject IDokumenService DokumenService
+@inject IUIUtilityService UIUtilityService
+@inject INavigationService NavigationService
+@inject NavigationManager Navigation
+
+<PageTitle>Upload Dokumen - Bareskrim RI</PageTitle>
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h4>Upload Dokumen</h4>
+                </div>
+                <div class="card-body">
+                    <EditForm Model="@dokumen" OnValidSubmit="HandleValidSubmit">
+                        <DataAnnotationsValidator />
+                        <ValidationSummary />
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="kasusSelect">Pilih Kasus:</label>
+                                <InputSelect id="kasusSelect" class="form-control" @bind-Value="selectedKasusId" @bind-Value:after="LoadKasus">
+                                    <option value="0">Pilih Kasus</option>
+                                    @foreach (var kasus in availableCases)
+                                    {
+                                        <option value="@kasus.Id">@kasus.NomorKasus - @kasus.Laporan?.Judul</option>
+                                    }
+                                </InputSelect>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="jenisFile">Jenis File:</label>
+                                <InputSelect id="jenisFile" class="form-control" @bind-Value="dokumen.JenisFile">
+                                    <option value="">Pilih Jenis File</option>
+                                    <option value="pdf">PDF</option>
+                                    <option value="doc">DOC</option>
+                                    <option value="docx">DOCX</option>
+                                    <option value="jpg">JPG</option>
+                                    <option value="jpeg">JPEG</option>
+                                    <option value="png">PNG</option>
+                                    <option value="xls">XLS</option>
+                                    <option value="xlsx">XLSX</option>
+                                </InputSelect>
+                                <ValidationMessage For="@(() => dokumen.JenisFile)" />
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="namaFile">Nama File:</label>
+                                <InputText id="namaFile" class="form-control" @bind-Value="dokumen.NamaFile" />
+                                <ValidationMessage For="@(() => dokumen.NamaFile)" />
+                            </div>
+                            <div class="col-md-6">
+                                <label for="ukuranFile">Ukuran File (KB):</label>
+                                <InputNumber id="ukuranFile" class="form-control" @bind-Value="dokumen.UkuranFile" />
+                                <ValidationMessage For="@(() => dokumen.UkuranFile)" />
+                            </div>
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label for="deskripsi">Deskripsi:</label>
+                            <InputTextArea id="deskripsi" class="form-control" rows="3" @bind-Value="dokumen.Deskripsi" />
+                            <ValidationMessage For="@(() => dokumen.Deskripsi)" />
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <span class="oi oi-upload"></span> Upload Dokumen
+                            </button>
+                            <button type="button" class="btn btn-secondary" @onclick="Cancel">
+                                <span class="oi oi-x"></span> Batal
+                            </button>
+                        </div>
+                    </EditForm>
+                </div>
+            </div>
+
+            @if (kasus != null)
+            {
+                <div class="card mt-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">Dokumen Kasus: @kasus.NomorKasus</h5>
+                    </div>
+                    <div class="card-body">
+                        @if (kasus.Dokumen != null && kasus.Dokumen.Any())
+                        {
+                            <div class="table-responsive">
+                                <table class="table table-sm table-striped">
+                                    <thead>
+                                        <tr>
+                                            <th>Nama File</th>
+                                            <th>Jenis</th>
+                                            <th>Ukuran</th>
+                                            <th>Tanggal Upload</th>
+                                            <th>Diunggah Oleh</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var doc in kasus.Dokumen.OrderByDescending(d => d.TanggalUpload))
+                                        {
+                                            <tr>
+                                                <td>@doc.NamaFile</td>
+                                                <td><span class="badge @UIUtilityService.GetFileTypeBadgeClass(doc.JenisFile)">@doc.JenisFile</span></td>
+                                                <td>@UIUtilityService.FormatFileSize(doc.UkuranFile)</td>
+                                                <td>@UIUtilityService.FormatDateTime(doc.TanggalUpload)</td>
+                                                <td>@doc.DiunggahOleh</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="alert alert-info">
+                                Belum ada dokumen yang diupload untuk kasus ini.
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    [SupplyParameterFromQuery]
+    public int? kasusId { get; set; }
+
+    private Kasus? kasus;
+    private List<Kasus> availableCases = new();
+    private Dokumen dokumen = new();
+    private int selectedKasusId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAvailableCases();
+        
+        if (kasusId.HasValue)
+        {
+            selectedKasusId = kasusId.Value;
+            await LoadKasus();
+        }
+    }
+
+    private async Task LoadAvailableCases()
+    {
+        availableCases = await KasusService.GetActiveInvestigationKasusAsync();
+    }
+
+    private async Task LoadKasus()
+    {
+        if (selectedKasusId > 0)
+        {
+            kasus = await KasusService.GetKasusByIdAsync(selectedKasusId);
+            
+            if (kasus != null)
+            {
+                dokumen.KasusId = kasus.Id;
+                dokumen.DiunggahOleh = kasus.Penyidik;
+                dokumen.TanggalUpload = DateTime.Now;
+            }
+        }
+    }
+
+    private async Task HandleValidSubmit()
+    {
+        try
+        {
+            // Convert KB to bytes (guard against non-positive)
+            if (dokumen.UkuranFile <= 0)
+            {
+                return;
+            }
+            dokumen.UkuranFile = dokumen.UkuranFile * 1024;
+            
+            await DokumenService.CreateDokumenAsync(dokumen);
+            
+            // Reload kasus to show updated documents
+            await LoadKasus();
+            
+            // Reset form
+            dokumen = new Dokumen
+            {
+                KasusId = kasus!.Id,
+                DiunggahOleh = kasus.Penyidik,
+                TanggalUpload = DateTime.Now
+            };
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error saving dokumen: {ex.Message}");
+        }
+    }
+
+    private void Cancel()
+    {
+        Navigation.NavigateTo(NavigationService.GetCasesListUrl());
+    }
+}

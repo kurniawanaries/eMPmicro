@@ -1,0 +1,84 @@
+@page "/"
+
+<PageTitle>Bareskrim RI - Sistem Manajemen Kasus</PageTitle>
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="jumbotron text-center">
+                <h1 class="display-4">Selamat Datang di Sistem Bareskrim RI</h1>
+                <p class="lead">Sistem Manajemen Kasus dan Laporan Kepolisian</p>
+                <hr class="my-4">
+                <p>Sistem ini mendukung alur kerja penanganan kasus dari laporan hingga persetujuan akhir.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-4">
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h5 class="card-title">Officer</h5>
+                    <p class="card-text">Buat dan kelola laporan kasus</p>
+                    <a href="officer/create" class="btn btn-primary">Buat Laporan</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h5 class="card-title">Investigator</h5>
+                    <p class="card-text">Kelola kasus dan upload dokumen</p>
+                    <a href="investigator/cases" class="btn btn-success">Lihat Kasus</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h5 class="card-title">Supervisor</h5>
+                    <p class="card-text">Tinjau dan setujui kasus</p>
+                    <a href="supervisor/approvals" class="btn btn-warning">Persetujuan</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Alur Kerja Sistem</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-md-3">
+                            <div class="border rounded p-3">
+                                <h6>1. Officer</h6>
+                                <p class="small">Membuat dan mengirimkan laporan</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="border rounded p-3">
+                                <h6>2. Investigator</h6>
+                                <p class="small">Menerima laporan dan menangani kasus</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="border rounded p-3">
+                                <h6>3. Supervisor</h6>
+                                <p class="small">Meninjau dan menyetujui kasus</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="border rounded p-3">
+                                <h6>4. Selesai</h6>
+                                <p class="small">Kasus ditutup dan diarsipkan</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

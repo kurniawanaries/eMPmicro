@@ -1,0 +1,117 @@
+@page "/investigator/case/{kasusId:int}"
+@inject ICaseDetailService CaseDetailService
+@inject IUIUtilityService UIUtilityService
+@inject INavigationService NavigationService
+@inject NavigationManager Navigation
+
+<PageTitle>Detail Kasus - Bareskrim RI</PageTitle>
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h4>Detail Kasus</h4>
+                    <a href="@NavigationService.GetBackUrl(Navigation.Uri)" class="btn btn-outline-secondary">Kembali</a>
+                </div>
+                <div class="card-body">
+                    @if (isLoading)
+                    {
+                        <div class="text-center">
+                            <div class="spinner-border" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                        </div>
+                    }
+                    else if (kasus == null)
+                    {
+                        <div class="alert alert-warning">Kasus tidak ditemukan.</div>
+                    }
+                    else
+                    {
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p><strong>Nomor Kasus:</strong> @kasus.NomorKasus</p>
+                                <p><strong>Status:</strong> <span class="badge @UIUtilityService.GetKasusStatusBadgeClass(kasus.Status)">@kasus.Status</span></p>
+                                <p><strong>Penyidik:</strong> @kasus.Penyidik</p>
+                                <p><strong>Tanggal Dibuat:</strong> @UIUtilityService.FormatDateTime(kasus.TanggalDibuat)</p>
+                                @if (kasus.TanggalSelesai.HasValue)
+                                {
+                                    <p><strong>Tanggal Selesai:</strong> @UIUtilityService.FormatDateTime(kasus.TanggalSelesai.Value)</p>
+                                }
+                            </div>
+                            <div class="col-md-6">
+                                <p><strong>Judul Laporan:</strong> @kasus.Laporan.Judul</p>
+                                <p><strong>Status Laporan:</strong> @kasus.Laporan.Status</p>
+                            </div>
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(kasus.CatatanPenyidik))
+                        {
+                            <hr />
+                            <p><strong>Catatan Penyidik:</strong><br />@kasus.CatatanPenyidik</p>
+                        }
+                    }
+                </div>
+            </div>
+
+            @if (kasus != null)
+            {
+                <div class="card mt-3">
+                    <div class="card-header">
+                        <h5 class="mb-0">Dokumen</h5>
+                    </div>
+                    <div class="card-body">
+                        @if (kasus.Dokumen != null && kasus.Dokumen.Any())
+                        {
+                            <div class="table-responsive">
+                                <table class="table table-sm table-striped">
+                                    <thead>
+                                        <tr>
+                                            <th>Nama File</th>
+                                            <th>Jenis</th>
+                                            <th>Ukuran</th>
+                                            <th>Tanggal Upload</th>
+                                            <th>Diunggah Oleh</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var doc in kasus.Dokumen.OrderByDescending(d => d.TanggalUpload))
+                                        {
+                                            <tr>
+                                                <td>@doc.NamaFile</td>
+                                                <td><span class="badge @UIUtilityService.GetFileTypeBadgeClass(doc.JenisFile)">@doc.JenisFile</span></td>
+                                                <td>@UIUtilityService.FormatFileSize(doc.UkuranFile)</td>
+                                                <td>@UIUtilityService.FormatDateTime(doc.TanggalUpload)</td>
+                                                <td>@doc.DiunggahOleh</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="alert alert-info mb-0">Belum ada dokumen untuk kasus ini.</div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+	[Parameter]
+	public int kasusId { get; set; }
+
+	private Kasus? kasus;
+	private bool isLoading = true;
+
+	protected override async Task OnParametersSetAsync()
+	{
+		isLoading = true;
+		kasus = await CaseDetailService.GetKasusDetailAsync(kasusId);
+		isLoading = false;
+	}
+}
+

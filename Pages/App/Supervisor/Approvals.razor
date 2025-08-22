@@ -1,0 +1,183 @@
+@page "/supervisor/approvals"
+@inject IKasusService KasusService
+@inject IWorkflowService WorkflowService
+@inject IUIUtilityService UIUtilityService
+@inject IComponentStateService ComponentStateService
+@inject NavigationManager Navigation
+
+<PageTitle>Persetujuan Kasus - Bareskrim RI</PageTitle>
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h4>Persetujuan Kasus</h4>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-md-3">
+                            <label for="statusFilter">Filter Status:</label>
+                            <InputSelect id="statusFilter" class="form-control" @bind-Value="selectedStatus" @bind-Value:after="FilterCases">
+                                <option value="">Semua Status</option>
+                                <option value="@StatusKasus.MenungguPersetujuan">Menunggu Persetujuan</option>
+                                <option value="@StatusKasus.Disetujui">Disetujui</option>
+                                <option value="@StatusKasus.Ditolak">Ditolak</option>
+                                <option value="@StatusKasus.Ditutup">Ditutup</option>
+                            </InputSelect>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="investigatorFilter">Filter Penyidik:</label>
+                            <InputSelect id="investigatorFilter" class="form-control" @bind-Value="selectedInvestigator" @bind-Value:after="FilterCases">
+                                <option value="">Semua Penyidik</option>
+                                @foreach (var investigator in investigators)
+                                {
+                                    <option value="@investigator">@investigator</option>
+                                }
+                            </InputSelect>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="searchTerm">Cari:</label>
+                            <input id="searchTerm" type="text" class="form-control" @bind="searchTerm" @bind:event="oninput" @bind:after="FilterCases" placeholder="Cari nomor kasus..." />
+                        </div>
+                    </div>
+
+                    @if (filteredCases == null)
+                    {
+                        <div class="text-center">
+                            <div class="spinner-border" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                        </div>
+                    }
+                    else if (!filteredCases.Any())
+                    {
+                        <div class="alert alert-info">
+                            Tidak ada kasus yang ditemukan.
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Nomor Kasus</th>
+                                        <th>Status</th>
+                                        <th>Penyidik</th>
+                                        <th>Tanggal Dibuat</th>
+                                        <th>Laporan</th>
+                                        <th>Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var kasus in filteredCases)
+                                    {
+                                        <tr>
+                                            <td>@kasus.Id</td>
+                                            <td>@kasus.NomorKasus</td>
+                                            <td>
+                                                <span class="badge @UIUtilityService.GetKasusStatusBadgeClass(kasus.Status)">
+                                                    @kasus.Status
+                                                </span>
+                                            </td>
+                                            <td>@kasus.Penyidik</td>
+                                            <td>@UIUtilityService.FormatDateTime(kasus.TanggalDibuat)</td>
+                                            <td>
+                                                @if (kasus.Laporan != null)
+                                                {
+                                                    <span class="badge bg-info">@kasus.Laporan.Judul</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted">Belum ada laporan</span>
+                                                }
+                                            </td>
+                                            <td>
+                                                <button class="btn btn-sm btn-outline-primary" @onclick="() => ViewCase(kasus.Id)">
+                                                    <span class="oi oi-eye"></span>
+                                                </button>
+                                                @if (kasus.Status == StatusKasus.MenungguPersetujuan)
+                                                {
+                                                    <button class="btn btn-sm btn-outline-success" @onclick="() => ApproveCase(kasus.Id)">
+                                                        <span class="oi oi-check"></span>
+                                                    </button>
+                                                    <button class="btn btn-sm btn-outline-danger" @onclick="() => RejectCase(kasus.Id)">
+                                                        <span class="oi oi-x"></span>
+                                                    </button>
+                                                }
+                                                @if (kasus.Status == StatusKasus.Disetujui)
+                                                {
+                                                    <button class="btn btn-sm btn-outline-dark" @onclick="() => CloseCase(kasus.Id)">
+                                                        <span class="oi oi-lock-locked"></span>
+                                                    </button>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private List<Kasus>? filteredCases;
+    private StatusKasus? selectedStatus;
+    private string selectedInvestigator = "";
+    private string searchTerm = "";
+    private List<string> investigators = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadCases();
+    }
+
+    private async Task LoadCases()
+    {
+        var allCases = await KasusService.GetApprovalPendingKasusAsync();
+        investigators = ComponentStateService.ExtractUniqueInvestigators(allCases, k => k.Penyidik);
+        filteredCases = ComponentStateService.GetFilteredDataAsync(
+            allCases, selectedStatus, searchTerm, selectedInvestigator
+        ).Result;
+    }
+
+    private async Task FilterCases()
+    {
+        await LoadCases();
+    }
+
+    private async Task ApproveCase(int kasusId)
+    {
+        await ComponentStateService.RefreshDataAfterAction(
+            () => WorkflowService.ApproveCaseAsync(kasusId),
+            LoadCases
+        );
+    }
+
+    private async Task RejectCase(int kasusId)
+    {
+        await ComponentStateService.RefreshDataAfterAction(
+            () => WorkflowService.RejectCaseAsync(kasusId),
+            LoadCases
+        );
+    }
+
+    private async Task CloseCase(int kasusId)
+    {
+        await ComponentStateService.RefreshDataAfterAction(
+            () => WorkflowService.CloseCaseAsync(kasusId),
+            LoadCases
+        );
+    }
+
+    private void ViewCase(int kasusId)
+    {
+        Navigation.NavigateTo($"/supervisor/case/{kasusId}");
+    }
+}
